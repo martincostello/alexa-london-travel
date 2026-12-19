@@ -205,9 +205,9 @@ internal sealed class StatusIntent(TflClient tflClient, SkillConfiguration confi
         };
     }
 
-    private async Task<IList<Line>> GetStatusesAsync(string id)
+    private Task<IList<Line>> GetStatusesAsync(string id)
     {
-        return await tflClient.GetLineStatusAsync(
+        return tflClient.GetLineStatusAsync(
             id,
             config.TflApplicationId,
             config.TflApplicationKey);

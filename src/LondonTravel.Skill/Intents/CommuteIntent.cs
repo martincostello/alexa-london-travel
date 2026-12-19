@@ -98,9 +98,9 @@ internal sealed class CommuteIntent(
         }
     }
 
-    private async Task<IList<Line>> GetStatusesAsync(string ids)
+    private Task<IList<Line>> GetStatusesAsync(string ids)
     {
-        return await tflClient.GetLineStatusAsync(
+        return tflClient.GetLineStatusAsync(
             ids,
             config.TflApplicationId,
             config.TflApplicationKey);

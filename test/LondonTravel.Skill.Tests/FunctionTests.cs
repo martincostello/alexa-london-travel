@@ -4,7 +4,6 @@
 using Amazon;
 using Amazon.Runtime;
 using Amazon.SecretsManager;
-using Amazon.SecretsManager.Extensions.Caching;
 using JustEat.HttpClientInterception;
 using MartinCostello.LondonTravel.Skill.Extensions;
 using MartinCostello.LondonTravel.Skill.Models;
@@ -130,7 +129,7 @@ public abstract class FunctionTests(ITestOutputHelper outputHelper)
                 };
 
                 var client = new AmazonSecretsManagerClient(new BasicAWSCredentials("access-key", "secret-key"), config);
-                builder.AddSecretsManager(new SecretsManagerCache(client));
+                builder.AddSecretsManager(client);
             }
 
             builder.AddJsonFile("testsettings.json");

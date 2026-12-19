@@ -46,9 +46,9 @@ internal sealed class DisruptionIntent(TflClient tflClient, SkillConfiguration c
             .Build();
     }
 
-    private async Task<IList<ServiceDisruption>> GetDisruptionAsync()
+    private Task<IList<ServiceDisruption>> GetDisruptionAsync()
     {
-        return await tflClient.GetDisruptionAsync(
+        return tflClient.GetDisruptionAsync(
             SupportedModes,
             config.TflApplicationId,
             config.TflApplicationKey);

@@ -67,10 +67,10 @@ internal sealed class AlexaSkill(
     /// A <see cref="Task{TResult}"/> representing the asynchronous operation
     /// which returns the <see cref="ResponseBody"/> to return from the skill.
     /// </returns>
-    public async Task<SkillResponse> OnIntentAsync(IntentRequest intent, Session session)
+    public Task<SkillResponse> OnIntentAsync(IntentRequest intent, Session session)
     {
         var handler = intentFactory.Create(intent.Intent);
-        return await handler.RespondAsync(intent.Intent, session);
+        return handler.RespondAsync(intent.Intent, session);
     }
 
     /// <summary>

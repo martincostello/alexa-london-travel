@@ -2,12 +2,13 @@
 // Licensed under the Apache 2.0 license. See the LICENSE file in the project root for full license information.
 
 using Amazon.Lambda.Core;
-using Amazon.SecretsManager.Extensions.Caching;
+using Amazon.SecretsManager;
+using Amazon.SecretsManager.Model;
 using Microsoft.Extensions.Configuration;
 
 namespace MartinCostello.LondonTravel.Skill;
 
-internal sealed class SecretsManagerConfigurationProvider(SecretsManagerCache cache) : ConfigurationProvider
+internal sealed class SecretsManagerConfigurationProvider(IAmazonSecretsManager client) : ConfigurationProvider
 {
     private static readonly IReadOnlyList<string> SecretNames =
     [
@@ -27,12 +28,22 @@ internal sealed class SecretsManagerConfigurationProvider(SecretsManagerCache ca
     {
         const string Prefix = "alexa-london-travel/";
 
+        // Fetch the secrets concurrently to minimise the time taken during a cold start
+        var tasks = new Task<string>[SecretNames.Count];
+
+        for (int i = 0; i < tasks.Length; i++)
+        {
+            tasks[i] = GetSecretAsync($"{Prefix}{SecretNames[i]}", cancellationToken);
+        }
+
+        string[] values = await Task.WhenAll(tasks);
+
         var secrets = new Dictionary<string, string?>(SecretNames.Count, StringComparer.OrdinalIgnoreCase);
 
-        foreach (string name in SecretNames)
+        for (int i = 0; i < values.Length; i++)
         {
-            string key = name.Replace("__", ConfigurationPath.KeyDelimiter, StringComparison.Ordinal);
-            string value = await GetSecretAsync($"{Prefix}{name}", cancellationToken);
+            string key = SecretNames[i].Replace("__", ConfigurationPath.KeyDelimiter, StringComparison.Ordinal);
+            string value = values[i];
 
             if (value is { Length: > 0 })
             {
@@ -47,7 +58,8 @@ internal sealed class SecretsManagerConfigurationProvider(SecretsManagerCache ca
     {
         try
         {
-            return await cache.GetSecretString(secretId, cancellationToken);
+            var response = await client.GetSecretValueAsync(new GetSecretValueRequest() { SecretId = secretId }, cancellationToken);
+            return response.SecretString ?? string.Empty;
         }
 #pragma warning disable CA1031
         catch (Exception ex)

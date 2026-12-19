@@ -20,20 +20,17 @@ internal static class HttpServiceCollectionExtensions
     /// </returns>
     public static IServiceCollection AddHttpClients(this IServiceCollection services)
     {
-        services.AddHttpClient()
-                .ConfigureHttpClientDefaults((p) => p.ApplyDefaultConfiguration());
-
         services.AddHttpClient<SkillClient>((provider, client) =>
         {
             var config = provider.GetRequiredService<SkillConfiguration>();
             client.BaseAddress = config.SkillApiUrl;
-        });
+        }).ApplyDefaultConfiguration();
 
         services.AddHttpClient<TflClient>((provider, client) =>
         {
             var config = provider.GetRequiredService<SkillConfiguration>();
             client.BaseAddress = config.TflApiUrl;
-        });
+        }).ApplyDefaultConfiguration();
 
         return services;
     }

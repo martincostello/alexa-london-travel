@@ -3,7 +3,6 @@
 
 using Amazon.Lambda.TestUtilities;
 using Amazon.SecretsManager;
-using Amazon.SecretsManager.Extensions.Caching;
 using Amazon.SecretsManager.Model;
 using JustEat.HttpClientInterception;
 using MartinCostello.LondonTravel.Skill.Extensions;
@@ -108,8 +107,7 @@ public class AlexaFunctionTests(ITestOutputHelper outputHelper) : FunctionTests(
         ConfigureSecret(secretsManager, "alexa-london-travel/Skill__TflApplicationKey", "secret-tfl-app-id");
         ConfigureSecret(secretsManager, "alexa-london-travel/Skill__TflApplicationId", "secret-tfl-app-key");
 
-        using var cache = new SecretsManagerCache(secretsManager);
-        using var function = new TestAlexaFunctionWithSecrets(cache, Interceptor, OutputHelper);
+        using var function = new TestAlexaFunctionWithSecrets(secretsManager, Interceptor, OutputHelper);
 
         _ = await function.InitializeAsync();
 
@@ -129,32 +127,20 @@ public class AlexaFunctionTests(ITestOutputHelper outputHelper) : FunctionTests(
 
         static void ConfigureSecret(IAmazonSecretsManager secretsManager, string id, string value)
         {
-            var description = new DescribeSecretResponse()
-            {
-                ARN = $"arn:aws:secretsmanager:eu-west-1:01234567890:secret:{id}",
-                VersionIdsToStages = new Dictionary<string, List<string>>()
-                {
-                    ["1"] = ["AWSCURRENT"],
-                },
-            };
-
-            secretsManager.DescribeSecretAsync(Arg.Is<DescribeSecretRequest>((p) => p != null && p.SecretId == id), Arg.Any<CancellationToken>())
-                          .Returns(Task.FromResult(description));
-
             secretsManager.GetSecretValueAsync(Arg.Is<GetSecretValueRequest>((p) => p != null && p.SecretId == id), Arg.Any<CancellationToken>())
                           .Returns(Task.FromResult(new GetSecretValueResponse() { SecretString = value }));
         }
     }
 
     protected sealed class TestAlexaFunctionWithSecrets(
-        SecretsManagerCache cache,
+        IAmazonSecretsManager secretsManager,
         HttpClientInterceptorOptions interceptor,
         ITestOutputHelper outputHelper) : TestAlexaFunction(interceptor, outputHelper)
     {
         protected override void Configure(ConfigurationBuilder builder)
         {
             base.Configure(builder);
-            builder.AddSecretsManager(cache);
+            builder.AddSecretsManager(secretsManager);
         }
 
         protected override void ConfigureServices(IServiceCollection services)
