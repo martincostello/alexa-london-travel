@@ -4,6 +4,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Polly;
 
 namespace MartinCostello.LondonTravel.Skill.Extensions;
 
@@ -12,6 +14,12 @@ namespace MartinCostello.LondonTravel.Skill.Extensions;
 /// </summary>
 internal static class IHttpClientBuilderExtensions
 {
+    /// <summary>
+    /// The maximum lifetime of pooled connections, so that DNS changes are observed by the
+    /// long-lived HTTP clients, whose handlers are never recycled. This field is read-only.
+    /// </summary>
+    private static readonly TimeSpan PooledConnectionLifetime = TimeSpan.FromMinutes(5);
+
     /// <summary>
     /// The User Agent to use for all requests. This field is read-only.
     /// </summary>
@@ -27,14 +35,19 @@ internal static class IHttpClientBuilderExtensions
     public static IHttpClientBuilder ApplyDefaultConfiguration(this IHttpClientBuilder builder)
     {
         builder
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler() { AutomaticDecompression = DecompressionMethods.All })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler()
+            {
+                AutomaticDecompression = DecompressionMethods.All,
+                PooledConnectionLifetime = PooledConnectionLifetime,
+            })
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan)
             .ConfigureHttpClient((client) =>
             {
                 client.DefaultRequestHeaders.UserAgent.Add(_userAgent);
                 client.Timeout = TimeSpan.FromSeconds(7.5);
             });
 
-        builder.AddStandardResilienceHandler();
+        builder.AddResilienceHandler("Retry", static (pipeline) => pipeline.AddRetry(new HttpRetryStrategyOptions()));
 
         return builder;
     }

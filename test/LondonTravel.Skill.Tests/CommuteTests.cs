@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license. See the LICENSE file in the project root for full license information.
 
 using Amazon.Lambda.TestUtilities;
+using JustEat.HttpClientInterception;
 using MartinCostello.LondonTravel.Skill.Models;
 
 namespace MartinCostello.LondonTravel.Skill;
@@ -93,6 +94,33 @@ public class CommuteTests(ITestOutputHelper outputHelper) : FunctionTests(output
 
         await using var function = await CreateFunctionAsync();
         var request = CreateIntentRequestWithToken(accessToken: "token-for-no-favorites");
+        var context = new TestLambdaContext();
+
+        // Act
+        var actual = await function.HandlerAsync(request, context);
+
+        // Assert
+        AssertResponse(
+            actual,
+            "<speak>You have not selected any favourite lines yet. Visit the London Travel website to set your preferences.</speak>",
+            "You have not selected any favourite lines yet. Visit the London Travel website to set your preferences.");
+    }
+
+    [Fact]
+    public async Task Can_Invoke_Function_When_The_Skill_Is_Linked_And_Has_No_Preferences()
+    {
+        // Arrange
+        new HttpRequestInterceptionBuilder()
+            .Requests()
+            .ForGet()
+            .ForUrl("https://londontravel.martincostello.local/api/preferences")
+            .ForRequestHeader("Authorization", "Bearer token-for-no-preferences")
+            .Responds()
+            .WithContent("null")
+            .RegisterWith(Interceptor);
+
+        await using var function = await CreateFunctionAsync();
+        var request = CreateIntentRequestWithToken(accessToken: "token-for-no-preferences");
         var context = new TestLambdaContext();
 
         // Act

@@ -73,10 +73,10 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
     /// <returns>
     /// A <see cref="Task{TResult}"/> representing the asynchronous operation to get the skill's response.
     /// </returns>
-    public async Task<SkillResponse> HandlerAsync(SkillRequest request, ILambdaContext context)
+    public Task<SkillResponse> HandlerAsync(SkillRequest request, ILambdaContext context)
     {
         EnsureInitialized();
-        return await OpenTelemetry.Instrumentation.AWSLambda.AWSLambdaWrapper.TraceAsync(
+        return OpenTelemetry.Instrumentation.AWSLambda.AWSLambdaWrapper.TraceAsync(
             _tracerProvider,
             _handlerCore,
             request,
@@ -93,6 +93,13 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
     public Task<bool> InitializeAsync()
     {
         _serviceProvider ??= CreateServiceProvider();
+
+        // Resolve the services needed to handle requests during initialization. Any service
+        // that is missing is resolved on every call so that initialization can be retried.
+        _tracerProvider ??= _serviceProvider.GetRequiredService<TracerProvider>();
+        _handler ??= _serviceProvider.GetRequiredService<FunctionHandler>();
+        _logger ??= _serviceProvider.GetRequiredService<ILogger<AlexaFunction>>();
+
         return Task.FromResult(true);
     }
 
@@ -158,9 +165,9 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
         services.AddSingleton<HelpIntent>();
         services.AddSingleton<UnknownIntent>();
 
-        services.AddTransient<CommuteIntent>();
-        services.AddTransient<DisruptionIntent>();
-        services.AddTransient<StatusIntent>();
+        services.AddSingleton<CommuteIntent>();
+        services.AddSingleton<DisruptionIntent>();
+        services.AddSingleton<StatusIntent>();
     }
 
     protected virtual void Dispose(bool disposing)
@@ -195,7 +202,15 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
 
                 if (intent.Intent?.Slots is { Count: > 0 } slots)
                 {
-                    activity.SetTag("alexa.request.intent.slots", slots.Values.Select((p) => $"{p.Name}={p.Value}").ToArray());
+                    string[] values = new string[slots.Count];
+                    int index = 0;
+
+                    foreach (var slot in slots.Values)
+                    {
+                        values[index++] = string.Concat(slot.Name, "=", slot.Value);
+                    }
+
+                    activity.SetTag("alexa.request.intent.slots", values);
                 }
             }
 
@@ -208,6 +223,7 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
 
         Log.InvokingSkillRequest(logger, request.Request.Type);
 
+        // Await the handler so that the activity is not stopped until the request has been handled
         return await handler.HandleAsync(request);
     }
 
@@ -226,13 +242,9 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
     [MemberNotNull(nameof(_tracerProvider))]
     private void EnsureInitialized()
     {
-        if (_serviceProvider is null)
+        if (_serviceProvider is null || _tracerProvider is null || _handler is null || _logger is null)
         {
             throw new InvalidOperationException($"The function has not been initialized.");
         }
-
-        _tracerProvider ??= _serviceProvider.GetRequiredService<TracerProvider>();
-        _handler ??= _serviceProvider.GetRequiredService<FunctionHandler>();
-        _logger ??= _serviceProvider.GetRequiredService<ILogger<AlexaFunction>>();
     }
 }

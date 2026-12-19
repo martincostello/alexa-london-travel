@@ -6,6 +6,7 @@
     <IlcGenerateDgmlFile>true</IlcGenerateDgmlFile>
     <IlcGenerateMstatFile>true</IlcGenerateMstatFile>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <MetricsSupport>false</MetricsSupport>
     <NoWarn>$(NoWarn);CA1822</NoWarn>
     <OptimizationPreference>Speed</OptimizationPreference>
     <OutputType>Exe</OutputType>
@@ -26,7 +27,7 @@
     <PackageReference Include="Amazon.Lambda.Core" />
     <PackageReference Include="Amazon.Lambda.RuntimeSupport" />
     <PackageReference Include="Amazon.Lambda.Serialization.SystemTextJson" />
-    <PackageReference Include="AWSSDK.SecretsManager.Caching" />
+    <PackageReference Include="AWSSDK.SecretsManager" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
     <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" />

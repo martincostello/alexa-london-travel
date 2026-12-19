@@ -23,7 +23,14 @@ internal sealed class SkillClient(HttpClient httpClient)
         string authorization,
         CancellationToken cancellationToken = default)
     {
-        httpClient.DefaultRequestHeaders.Authorization = new("Bearer", authorization);
-        return await httpClient.GetFromJsonAsync("/api/preferences", AppJsonSerializerContext.Default.SkillUserPreferences, cancellationToken) ?? new();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/preferences");
+        request.Headers.Authorization = new("Bearer", authorization);
+
+        // Buffer the response so that reading the body is subject to the HttpClient's timeout
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync(AppJsonSerializerContext.Default.SkillUserPreferences, cancellationToken) ?? new();
     }
 }

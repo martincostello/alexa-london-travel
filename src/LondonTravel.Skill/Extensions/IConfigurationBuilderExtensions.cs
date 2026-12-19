@@ -1,7 +1,7 @@
 // Copyright (c) Martin Costello, 2017. All rights reserved.
 // Licensed under the Apache 2.0 license. See the LICENSE file in the project root for full license information.
 
-using Amazon.SecretsManager.Extensions.Caching;
+using Amazon.SecretsManager;
 using Microsoft.Extensions.Configuration;
 
 #pragma warning disable CA2000
@@ -21,16 +21,16 @@ public static class IConfigurationBuilderExtensions
     /// The value specified by <paramref name="builder"/>.
     /// </returns>
     public static IConfigurationBuilder AddSecretsManager(this IConfigurationBuilder builder)
-        => builder.AddSecretsManager(new());
+        => builder.AddSecretsManager(new AmazonSecretsManagerClient());
 
     /// <summary>
     /// Adds AWS Secrets Manager to the specified <see cref="IConfigurationBuilder"/>.
     /// </summary>
     /// <param name="builder">The <see cref="IConfigurationBuilder"/>.</param>
-    /// <param name="cache">The <see cref="SecretsManagerCache"/> to use.</param>
+    /// <param name="client">The <see cref="IAmazonSecretsManager"/> to use.</param>
     /// <returns>
     /// The value specified by <paramref name="builder"/>.
     /// </returns>
-    public static IConfigurationBuilder AddSecretsManager(this IConfigurationBuilder builder, SecretsManagerCache cache)
-        => builder.Add(new SecretsManagerConfigurationSource(cache));
+    public static IConfigurationBuilder AddSecretsManager(this IConfigurationBuilder builder, IAmazonSecretsManager client)
+        => builder.Add(new SecretsManagerConfigurationSource(client));
 }

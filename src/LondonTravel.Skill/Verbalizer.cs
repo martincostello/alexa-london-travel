@@ -1,6 +1,8 @@
 // Copyright (c) Martin Costello, 2017. All rights reserved.
 // Licensed under the Apache 2.0 license. See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
+
 namespace MartinCostello.LondonTravel.Skill;
 
 /// <summary>
@@ -8,6 +10,18 @@ namespace MartinCostello.LondonTravel.Skill;
 /// </summary>
 internal static class Verbalizer
 {
+    /// <summary>
+    /// The spoken form of the DLR's name. This field is constant.
+    /// </summary>
+    private const string SpokenDlr = "D.L.R.";
+
+    /// <summary>
+    /// The values that are replaced by <see cref="Verbalize"/>. This field is read-only.
+    /// </summary>
+    private static readonly SearchValues<string> ValuesToReplace = SearchValues.Create(
+        ["DLR", "e/b", "n/b", "s/b", "w/b", " St ", "SWT", "tfl", "TFL", "TfL", " & ", " Reading "],
+        StringComparison.Ordinal);
+
     private static readonly CompositeFormat LineNameWithoutPrefixFormat = CompositeFormat.Parse(Strings.LineNameWithoutPrefixFormat);
     private static readonly CompositeFormat LineNameWithPrefixFormat = CompositeFormat.Parse(Strings.LineNameWithPrefixFormat);
 
@@ -27,7 +41,7 @@ internal static class Verbalizer
 
         if (Lines.IsDlr(name))
         {
-            spokenName = Verbalize("DLR");
+            spokenName = SpokenDlr;
         }
         else if (Lines.IsElizabethLine(name))
         {
@@ -53,8 +67,13 @@ internal static class Verbalizer
     /// </returns>
     internal static string Verbalize(string text)
     {
+        if (!text.AsSpan().ContainsAny(ValuesToReplace))
+        {
+            return text;
+        }
+
         return text
-          .Replace("DLR", "D.L.R.", StringComparison.Ordinal)
+          .Replace("DLR", SpokenDlr, StringComparison.Ordinal)
           .Replace("e/b", "eastbound", StringComparison.Ordinal)
           .Replace("n/b", "northbound", StringComparison.Ordinal)
           .Replace("s/b", "southbound", StringComparison.Ordinal)
