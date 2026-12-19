@@ -26,7 +26,8 @@ internal sealed class SkillClient(HttpClient httpClient)
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/preferences");
         request.Headers.Authorization = new("Bearer", authorization);
 
-        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        // Buffer the response so that reading the body is subject to the HttpClient's timeout
+        using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken);
 
         response.EnsureSuccessStatusCode();
 

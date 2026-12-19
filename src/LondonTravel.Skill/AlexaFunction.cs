@@ -92,13 +92,13 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
     [MemberNotNull(nameof(_serviceProvider))]
     public Task<bool> InitializeAsync()
     {
-        if (_serviceProvider is null)
-        {
-            _serviceProvider = CreateServiceProvider();
-            _tracerProvider ??= _serviceProvider.GetRequiredService<TracerProvider>();
-            _handler ??= _serviceProvider.GetRequiredService<FunctionHandler>();
-            _logger ??= _serviceProvider.GetRequiredService<ILogger<AlexaFunction>>();
-        }
+        _serviceProvider ??= CreateServiceProvider();
+
+        // Resolve the services needed to handle requests during initialization. Any service
+        // that is missing is resolved on every call so that initialization can be retried.
+        _tracerProvider ??= _serviceProvider.GetRequiredService<TracerProvider>();
+        _handler ??= _serviceProvider.GetRequiredService<FunctionHandler>();
+        _logger ??= _serviceProvider.GetRequiredService<ILogger<AlexaFunction>>();
 
         return Task.FromResult(true);
     }
@@ -183,7 +183,7 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
         }
     }
 
-    private Task<SkillResponse> HandlerCoreAsync(SkillRequest request, ILambdaContext context)
+    private async Task<SkillResponse> HandlerCoreAsync(SkillRequest request, ILambdaContext context)
     {
         var handler = _handler!;
         var logger = _logger!;
@@ -223,7 +223,8 @@ public class AlexaFunction : IAsyncDisposable, IDisposable
 
         Log.InvokingSkillRequest(logger, request.Request.Type);
 
-        return handler.HandleAsync(request);
+        // Await the handler so that the activity is not stopped until the request has been handled
+        return await handler.HandleAsync(request);
     }
 
     private ServiceProvider CreateServiceProvider()
